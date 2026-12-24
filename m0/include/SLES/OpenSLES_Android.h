@@ -1,0 +1,6 @@
+#ifndef MIN_SLES_OPENSLES_ANDROID_H
+#define MIN_SLES_OPENSLES_ANDROID_H
+
+#include <SLES/OpenSLES.h>
+
+#endif
