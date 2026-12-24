@@ -1,0 +1,46 @@
+# Python caches
+__pycache__/
+*.pyc
+
+# Build outputs / compiled objects (not source)
+m0/build/
+m0/eboot.bin
+m0/p0.elf
+m0/p0.velf
+m0/t.elf
+m0/test-min.vpk
+m0/pylib/
+m0/vlog.txt
+m0/logs/
+m0/backup/
+m0/known_good/
+m0/old/
+m0/_tmp_dis/
+m0/t1_sce/
+m0/t2_sce/
+
+# Unzipped copies of third-party libraries / helpers (already provided as .zip)
+bp/soloader-boilerplate-master/lib/
+vitasdk/
+vendor/
+analysis/
+dist/
+
+# Game data (must be supplied by the user from their own APK)
+ux0_data/
+*.apk
+*.vpk
+*.psp2dmp
+*.nsp
+*.nca
+*.xci
+*.keys
+*.rif
+*.cpk
+
+# Remake prototype build outputs
+重制版/dist/
+重制版/vendor_gxm/
+重制版/vendorvgl_build/
+重制版/data/
+重制版/*.elf

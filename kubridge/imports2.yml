@@ -1,0 +1,15 @@
+modules:
+  kubridge:
+    nid: 0x29b64938
+    libraries:
+      kubridge:
+        nid: 0x6db9389b
+        kernel: false
+        version: 0x1
+        functions:
+          kuKernelAllocMemBlock: 0x17f71f6e
+          kuKernelFlushCaches: 0x284f0de7
+          kuKernelCpuUnrestrictedMemcpy: 0xae17f580
+          kuKernelMemProtect: 0x566d2af1
+          kuKernelRegisterAbortHandler: 0x799f5648
+          kuKernelReleaseAbortHandler: 0xb188292d

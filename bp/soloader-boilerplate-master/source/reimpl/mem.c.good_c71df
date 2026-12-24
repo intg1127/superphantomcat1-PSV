@@ -1,0 +1,83 @@
+/*
+ * Copyright (C) 2021      Andy Nguyen
+ * Copyright (C) 2022      Rinnegatale
+ * Copyright (C) 2022-2023 Volodymyr Atamanenko
+ *
+ * This software may be modified and distributed under the terms
+ * of the MIT license. See the LICENSE file for details.
+ */
+
+#include "reimpl/mem.h"
+#include "utils/logger.h"
+
+#include <string.h>
+#include <malloc.h>
+#include <psp2/kernel/clib.h>
+
+void *sceClibMemclr(void *dst, size_t len) {
+    return sceClibMemset(dst, 0, len);
+}
+
+/*
+ * mmap()/munmap() for SpiderMonkey.
+ *
+ * The GC asks for 1 MiB chunks that are *1 MiB aligned* (mozilla's
+ * MapAlignedPages), and when the returned address is not aligned it unmaps
+ * the misaligned head/tail -- passing an interior pointer back to munmap().
+ * A plain malloc() here made that path free() an interior pointer and corrupt
+ * the newlib heap (crash in _free_r, seen in psp2core-1795502232).
+ *
+ * So: hand out memalign()ed memory (1 MiB aligned for chunk-sized requests),
+ * remember every mapping we hand out, and only free() pointers we know about.
+ */
+#define VITA_MAP_SLOTS 128
+
+static void *map_slots[VITA_MAP_SLOTS];
+
+static void map_remember(void *p) {
+    for (int i = 0; i < VITA_MAP_SLOTS; ++i) {
+        if (map_slots[i] == NULL) { map_slots[i] = p; return; }
+    }
+    l_error("mmap: registry full, %p will leak", p);
+}
+
+static int map_forget(void *p) {
+    for (int i = 0; i < VITA_MAP_SLOTS; ++i) {
+        if (map_slots[i] == p) { map_slots[i] = NULL; return 1; }
+    }
+    return 0;
+}
+
+void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offs) {
+    (void) addr; (void) prot; (void) flags; (void) fd; (void) offs;
+
+    if (length == 0)
+        return MAP_FAILED;
+
+    size_t len = (length + 0xFFFu) & ~(size_t)0xFFFu;
+    size_t align = (len >= 0x100000u) ? 0x100000u : 0x1000u;
+
+    void *ret = memalign(align, len);
+    if (!ret) {
+        l_warn("mmap(%u) failed", (unsigned) length);
+        return MAP_FAILED;
+    }
+    memset(ret, 0, len);
+    map_remember(ret);
+    l_debug("mmap(%u) -> %p", (unsigned) length, ret);
+    return ret;
+}
+
+int munmap(void *addr, size_t length) {
+    (void) length;
+    if (!addr)
+        return 0;
+    if (map_forget(addr)) {
+        free(addr);
+        return 0;
+    }
+    /* Interior/unknown range (mozilla unmaps misaligned head/tail ranges) --
+       not a real allocation of ours, nothing to release. */
+    l_debug("munmap(%p): not a mapping we own, ignored", addr);
+    return 0;
+}
